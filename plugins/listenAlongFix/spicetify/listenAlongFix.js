@@ -3,7 +3,7 @@
 // DESCRIPTION: Plays Discord Listen Along tracks through the local player. Requires the ListenAlongFix Vencord plugin.
 
 (async function listenAlongFix() {
-    // Keep in sync with PORT in vencord/listenAlongFix/native.ts
+    // Keep in sync with PORT in vencord/native.ts
     const BRIDGE_URL = "http://127.0.0.1:32145/state";
     const POLL_MS = 1000;
     // Allowed difference between our position and the host's before we seek

@@ -8,7 +8,7 @@
 
 import { createServer, IncomingMessage, Server, ServerResponse } from "http";
 
-// Keep in sync with BRIDGE_URL in spicetify/listenAlongFix.js
+// Keep in sync with BRIDGE_URL in ../spicetify/listenAlongFix.js
 const PORT = 32145;
 const ALLOWED_ORIGIN = "https://xpui.app.spotify.com";
 

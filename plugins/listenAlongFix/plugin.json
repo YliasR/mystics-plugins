@@ -1,0 +1,5 @@
+{
+    "name": "ListenAlongFix",
+    "description": "Makes Spotify Listen Along work with the Spotify desktop app",
+    "spicetify": "spicetify/listenAlongFix.js"
+}
