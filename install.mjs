@@ -11,7 +11,7 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -118,6 +118,8 @@ function installVencord() {
 
     step("Copying plugin into userplugins");
     const dest = join(src, "src", "userplugins", "listenAlongFix");
+    // Start clean so renamed or deleted files don't linger in the build
+    rmSync(dest, { recursive: true, force: true });
     mkdirSync(dest, { recursive: true });
     cpSync(join(ROOT, "vencord", "listenAlongFix"), dest, { recursive: true });
 

@@ -21,6 +21,8 @@ If you change the track or pause manually, the extension stops following until t
 
 If the host stops playing for a moment, Discord ends Listen Along on its own. The plugin keeps following the host for a grace period (default 20 s, configurable in the plugin settings) and re-joins Discord's Listen Along when they play again, so the "Listening along" indicator comes back.
 
+You can put one person's Discord user ID in the plugin settings (Developer Mode, then right-click their profile and choose Copy User ID). When they start playing Spotify, a small card above your account panel (bottom left) asks first. **Listen along** joins; **Not now** dismisses it until their Spotify activity drops and comes back. That person also gets a longer reconnect window (default 5 minutes) before the plugin gives up on them.
+
 ## Requirements
 
 - Discord desktop with [Vencord](https://vencord.dev) installed (official installer)

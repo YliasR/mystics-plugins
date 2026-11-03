@@ -1,0 +1,124 @@
+/*
+ * Built only from Discord's own theme variables, so client themes
+ * (including Nitro gradient themes) restyle the card like native popouts.
+ * Older variable names are kept as fallbacks.
+ */
+
+.vc-laf-host {
+    position: fixed;
+    z-index: 1002;
+    pointer-events: none;
+}
+
+.vc-laf-card {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border-subtle, transparent);
+    border-radius: var(--radius-md, 8px);
+    background: var(--bg-overlay-floating, var(--background-surface-high, var(--background-floating)));
+    box-shadow: var(--shadow-high, var(--elevation-high));
+    color: var(--text-default, var(--text-normal));
+    font-family: var(--font-primary);
+    animation: vc-laf-in 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.vc-laf-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.vc-laf-avatar {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+.vc-laf-heading {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-muted);
+}
+
+.vc-laf-name {
+    font-weight: 600;
+    color: var(--text-strong, var(--header-primary));
+}
+
+.vc-laf-close {
+    flex: none;
+    display: flex;
+    padding: 2px;
+    border: none;
+    border-radius: var(--radius-xs, 4px);
+    background: none;
+    color: var(--interactive-icon-default, var(--interactive-normal));
+    cursor: pointer;
+
+    &:hover {
+        background: var(--background-mod-subtle, var(--background-modifier-hover));
+        color: var(--interactive-icon-hover, var(--interactive-hover));
+    }
+}
+
+.vc-laf-activity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.vc-laf-art {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-sm, 8px);
+    object-fit: cover;
+}
+
+.vc-laf-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-laf-title,
+.vc-laf-artist {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.vc-laf-title {
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--text-strong, var(--header-primary));
+}
+
+.vc-laf-artist {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-muted);
+}
+
+.vc-laf-join {
+    width: 100%;
+}
+
+@keyframes vc-laf-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.98);
+    }
+}
