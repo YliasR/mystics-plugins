@@ -15,13 +15,13 @@ Discord (Listen Along state) ──► Vencord plugin ──► http://127.0.0.1
 ```
 
 - **`vencord/`**: a Vencord userplugin. It reads Discord's own Listen Along state (`SpotifyStore.getSyncingWith()`) plus the host's presence, and serves it on a localhost-only HTTP endpoint. Only `https://xpui.app.spotify.com` (the Spotify client) gets CORS access.
-- **`spicetify/listenAlongFix.js`**: a Spicetify extension. It polls that endpoint every second, plays the host's track, keeps you within ~2.5 s of the host, and pauses when the host does.
+- **`spicetify/listenAlongFix.js`**: a Spicetify extension. It gets state changes pushed from that endpoint (with a 1 s poll as fallback), plays the host's track, keeps you within ~2.5 s of the host, and pauses when the host does.
 
-If you change the track or pause manually, the extension stops following until the next Listen Along session. Nothing leaves your machine.
+If you change the track or pause manually, Listen Along stops until you join again. Nothing leaves your machine.
 
-If the host stops playing for a moment, Discord ends Listen Along on its own. The plugin keeps following the host for a grace period (default 20 s, configurable in the plugin settings) and re-joins Discord's Listen Along when they play again, so the "Listening along" indicator comes back.
+Discord ends Listen Along on its own when your playback stops matching the host's for about 5 seconds, for example when Spotify is slow to switch tracks or the host pauses. The plugin only treats it as a real stop when you were still in sync (you clicked stop in Discord). Otherwise it keeps following the host, waits a grace period if they stopped playing (default 20 s, configurable in the plugin settings), and re-joins Discord's Listen Along once you're back in sync, so the "Listening along" indicator comes back.
 
-You can put one person's Discord user ID in the plugin settings (Developer Mode, then right-click their profile and choose Copy User ID). When they start playing Spotify, a small card above your account panel (bottom left) asks first. **Listen Along** joins; the close button dismisses it until their Spotify activity drops and comes back. That person also gets a longer reconnect window (default 5 minutes) before the plugin gives up on them.
+You can put one person's Discord user ID in the plugin settings (Developer Mode, then right-click their profile and choose Copy User ID). When they start playing Spotify, a small card above your account panel (bottom left) asks first. **Listen Along** joins; the close button dismisses it until their Spotify activity drops and comes back. If you ignore it, it disappears on its own after 30 seconds, the same as dismissing it. That person also gets a longer reconnect window (default 5 minutes) before the plugin gives up on them.
 
 ## Requirements
 

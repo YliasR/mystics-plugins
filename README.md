@@ -6,6 +6,7 @@ A small collection of [Vencord](https://vencord.dev) userplugins, with an instal
 |---|---|
 | [ListenAlongFix](plugins/listenAlongFix/README.md) | Makes Spotify Listen Along work with the Spotify desktop app (also needs Spicetify) |
 | [ReactionNotifier](plugins/reactionNotifier/README.md) | In-app toast when someone reacts to your message: who, which emoji, and where |
+| [Hideaway](plugins/hideaway/README.md) | Hide servers and DMs behind a passcode, unlocked by right-clicking the Discover button |
 
 ## Requirements
 

@@ -4,7 +4,9 @@
 
 (async function listenAlongFix() {
     // Keep in sync with PORT in vencord/native.ts
-    const BRIDGE_URL = "http://127.0.0.1:32145/state";
+    const BRIDGE = "http://127.0.0.1:32145";
+    // Fallback poll. Changes normally arrive through the event stream, which
+    // keeps working when Spotify is in the background and its timers are throttled.
     const POLL_MS = 1000;
     // Allowed difference between our position and the host's before we seek
     const DRIFT_MS = 2500;
@@ -47,12 +49,14 @@
     function giveUp(reason) {
         session.overridden = true;
         log(`stopped following this session: ${reason}`);
-        Spicetify.showNotification?.("Listen Along paused: you took over playback");
+        Spicetify.showNotification?.("Listen Along stopped: you took over playback");
+        // Let Discord's side end the session too, so it stops re-joining
+        fetch(`${BRIDGE}/release`, { method: "POST", body: session.id }).catch(() => { });
     }
 
     async function fetchState() {
         try {
-            const res = await fetch(BRIDGE_URL, { cache: "no-store", signal: AbortSignal.timeout(800) });
+            const res = await fetch(`${BRIDGE}/state`, { cache: "no-store", signal: AbortSignal.timeout(800) });
             if (!res.ok) return null;
             return await res.json();
         } catch {
@@ -132,17 +136,36 @@
     }
 
     let busy = false;
-    setInterval(async () => {
-        if (busy) return;
+    let again = false;
+    async function runTick() {
+        if (busy) {
+            again = true;
+            return;
+        }
         busy = true;
         try {
-            await tick();
+            do {
+                again = false;
+                await tick();
+            } while (again);
         } catch (e) {
             console.error("[ListenAlongFix]", e);
         } finally {
             busy = false;
         }
-    }, POLL_MS);
+    }
+
+    function listen() {
+        const events = new EventSource(`${BRIDGE}/events`);
+        events.onmessage = () => runTick();
+        events.onerror = () => {
+            // EventSource retries on its own unless it gave up completely
+            if (events.readyState === EventSource.CLOSED) setTimeout(listen, 5000);
+        };
+    }
+
+    listen();
+    setInterval(runTick, POLL_MS);
 
     log("loaded, waiting for Discord Listen Along");
 })();

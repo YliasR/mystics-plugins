@@ -35,6 +35,8 @@ interface SyncingWith {
 
 const SpotifyStore = findStoreLazy("SpotifyStore") as {
     getSyncingWith(): SyncingWith | null | undefined;
+    /** What Discord sees our Spotify playing; null while paused. */
+    getTrack(): { id: string; } | null | undefined;
 };
 
 const settings = definePluginSettings({
@@ -80,6 +82,8 @@ const POLL_MS = 1000;
 const REJOIN_COOLDOWN_MS = 6000;
 // Ignore a one-off presence blip before asking
 const PROMPT_DELAY_MS = 3000;
+// Hide the card if it's ignored this long; it won't come back until their next burst
+const PROMPT_TIMEOUT_MS = 30_000;
 
 /** The session we're following, kept alive after Discord drops it. */
 interface Session {
@@ -94,7 +98,16 @@ interface Session {
 }
 
 let interval: ReturnType<typeof setInterval> | null = null;
+let tickQueued = false;
 let session: Session | null = null;
+/**
+ * Set when Discord's Listen Along ends: true if our Spotify was still on the
+ * host's track (the user clicked stop), false if it wasn't (Discord stopped it
+ * on its own after ~5 s of mismatch). null when no stop has been seen.
+ */
+let stopWhileInSync: boolean | null = null;
+/** Host we let go of because the user took over in Spotify. Ignored until Discord stops syncing with them too. */
+let releasedUserId: string | null = null;
 let lastPayload = "";
 let running = false;
 /** User id whose current Spotify presence we already asked about. */
@@ -110,6 +123,7 @@ interface Prompt {
     title: string;
     artist: string | undefined;
     art: string | undefined;
+    shownAt: number;
 }
 
 /** Card currently on screen, null when hidden. */
@@ -166,6 +180,11 @@ const INACTIVE = (): ListenAlongState => ({
     hostPlaying: false,
     updatedAt: Date.now()
 });
+
+/** Whether Discord sees our Spotify playing this track. */
+function playingTrack(trackId: string) {
+    return SpotifyStore.getTrack?.()?.id === trackId;
+}
 
 function findHostActivity(userId: string) {
     return PresenceStore.getActivities(userId)
@@ -363,6 +382,11 @@ function considerPrompt(now: number) {
 
     if (!pinnedSeenAt) pinnedSeenAt = now;
     if (prompt) {
+        if (now - prompt.shownAt > PROMPT_TIMEOUT_MS) {
+            console.log("[ListenAlongFix] prompt timed out for", id);
+            dismissPrompt();
+            return;
+        }
         // Follow the account panel if the window or channel list resized
         positionPrompt();
         return;
@@ -377,14 +401,20 @@ function considerPrompt(now: number) {
         avatar: avatarUrl(id),
         title: host.details || "Spotify",
         artist: host.state,
-        art: albumArt(host)
+        art: albumArt(host),
+        shownAt: now
     };
     renderPrompt();
 }
 
 function buildState(): ListenAlongState {
     const now = Date.now();
-    const sync = SpotifyStore.getSyncingWith?.();
+    const discordSync = SpotifyStore.getSyncingWith?.();
+    if (releasedUserId && discordSync?.userId !== releasedUserId) releasedUserId = null;
+    const sync = discordSync?.userId === releasedUserId ? null : discordSync;
+
+    const stoppedInSync = stopWhileInSync;
+    stopWhileInSync = null;
 
     if (sync) {
         // New session whenever we start following someone else
@@ -400,10 +430,12 @@ function buildState(): ListenAlongState {
         }
         session.detached = false;
     } else if (session && !session.detached) {
-        // Discord ended Listen Along. If the host is still playing, the user
-        // stopped it on purpose. If the host vanished, Discord gave up on its
-        // own, so we keep following them ourselves.
-        if (findHostActivity(session.userId)) session = null;
+        // Discord ended Listen Along. It does that by itself ~5 s after our
+        // playback stops matching the host: Spotify was slow to switch tracks,
+        // or the host paused. Only a stop while we were still on the host's
+        // track means the user clicked stop; otherwise keep following.
+        const userStopped = stoppedInSync ?? playingTrack(session.trackId);
+        if (userStopped && findHostActivity(session.userId)) session = null;
         else session.detached = true;
     }
 
@@ -416,7 +448,9 @@ function buildState(): ListenAlongState {
         session.hostLostAt = null;
         session.trackId = host.sync_id;
         session.startTime = host.timestamps?.start != null ? Number(host.timestamps.start) : session.startTime;
-        if (session.detached && !sync) rejoin(session.userId, host);
+        // Hand the session back to Discord once it sees us on the host's track,
+        // otherwise its mismatch check would end it again right away
+        if (session.detached && !sync && playingTrack(host.sync_id)) rejoin(session.userId, host);
     } else if (sync) {
         session.trackId = sync.trackId;
         session.startTime = sync.startTime;
@@ -439,6 +473,27 @@ function buildState(): ListenAlongState {
     };
 }
 
+/** The Spicetify extension reports when the user took over playback. */
+function checkRelease() {
+    Native.takeRelease().then(id => {
+        if (!id || !session || session.id !== id) return;
+        console.log("[ListenAlongFix] user took over in Spotify, stopping", session.userId);
+        releasedUserId = session.userId;
+        session = null;
+        tick();
+    }).catch(() => { });
+}
+
+/** Run a tick soon, outside the current Flux dispatch. */
+function queueTick() {
+    if (tickQueued || !running) return;
+    tickQueued = true;
+    setTimeout(() => {
+        tickQueued = false;
+        if (running) tick();
+    }, 0);
+}
+
 function tick() {
     try {
         const state = buildState();
@@ -450,6 +505,7 @@ function tick() {
             Native.setState(state);
         }
         considerPrompt(Date.now());
+        if (session) checkRelease();
     } catch (e) {
         console.error("[ListenAlongFix]", e);
     }
@@ -461,10 +517,24 @@ export default definePlugin({
     authors: [{ name: "mystic", id: 0n }],
     settings,
 
+    flux: {
+        ACTIVITY_SYNC_STOP() {
+            // Discord pauses Spotify right after this, so check now
+            if (session && !session.detached) stopWhileInSync = playingTrack(session.trackId);
+            queueTick();
+        },
+        // React to the host changing tracks right away instead of on the next poll
+        PRESENCE_UPDATES() {
+            if (session) queueTick();
+        }
+    },
+
     start() {
         running = true;
         Native.startServer();
         session = null;
+        stopWhileInSync = null;
+        releasedUserId = null;
         lastPayload = "";
         resetPrompt();
         tick();
@@ -476,6 +546,7 @@ export default definePlugin({
         if (interval) clearInterval(interval);
         interval = null;
         session = null;
+        releasedUserId = null;
         destroyPrompt();
         resetPrompt();
         Native.setState(INACTIVE());
