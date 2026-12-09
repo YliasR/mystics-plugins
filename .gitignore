@@ -1,2 +1,3 @@
 .vencord-src/
 .selected-plugins.json
+target/

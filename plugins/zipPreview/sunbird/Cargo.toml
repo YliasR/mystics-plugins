@@ -1,0 +1,23 @@
+[package]
+name = "zip-preview"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Sunbird plugin that lists the contents of ZIP attachments without downloading them"
+publish = false
+
+[lib]
+# `cdylib` is the Sunbird plugin module; `rlib` lets the integration tests link the parser.
+crate-type = ["cdylib", "rlib"]
+
+# The SDK is only needed for the wasm plugin build. Host builds (`cargo test`) compile the
+# dependency-free parser, loader and formatter alone.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+sunbird-sdk = { git = "https://github.com/sunbird-tools/sunbird", rev = "fa366df7ec4c08555e1609b8283f00ca7cd65416" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
