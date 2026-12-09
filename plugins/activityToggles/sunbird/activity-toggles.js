@@ -1,4 +1,4 @@
-// @description Account-row toggles for sharing your Game Activity and Spotify Activity (Desktop)
+// @description Toggle sharing your Game Activity and Spotify Activity (Desktop)
 // @version 1.0.0
 // @author mystic
 // @platform desktop
@@ -54,10 +54,23 @@ function spotifyIcon(shown) {
 }
 
 const settings = phoenix.settings.define({
+    placement: {
+        type: "select",
+        title: "Placement",
+        description: "Where to show the activity controls",
+        options: [
+            { value: "userPanel", label: "Above account bar (stacked row)" },
+            { value: "accountRow", label: "Inside account bar (next to Mute)" },
+        ],
+        default: "userPanel",
+        onChange(value) {
+            mountUI(value, activeMode);
+        },
+    },
     mode: {
         type: "select",
         title: "Buttons",
-        description: "Which buttons to add to the account row next to Mute",
+        description: "Which activity controls to display",
         options: [
             { value: "twoButtons", label: "Game + Spotify buttons" },
             { value: "spotifyOnly", label: "Spotify button only (keep the bundled game toggle)" },
@@ -65,7 +78,7 @@ const settings = phoenix.settings.define({
         ],
         default: "twoButtons",
         onChange(value) {
-            mountButtons(value);
+            mountUI(activePlacement, value);
         },
     },
     showToasts: {
@@ -77,6 +90,8 @@ const settings = phoenix.settings.define({
 });
 
 let alive = true;
+let activePlacement = settings.placement || "userPanel";
+let activeMode = settings.mode || "twoButtons";
 
 /**
  * Per-toggle state. `shown` is null until Discord's value has been read.
@@ -85,8 +100,11 @@ let alive = true;
 const game = { shown: null, busy: false, writes: 0 };
 const spotify = { shown: null, busy: false, writes: 0, id: null, linked: null };
 
+/** @type {any} */
+let panel = null;
 /** @type {{ game: any, spotify: any, picker: any }} */
 const buttons = { game: null, spotify: null, picker: null };
+const cleanup = [];
 
 function notify(text) {
     if (settings.showToasts) phoenix.ui.toast(text);
@@ -107,7 +125,11 @@ function errText(err) {
     return err.message || String(err);
 }
 
-// --- Button rendering ---
+// --- UI rendering ---
+
+function spotifyStatusLabel() {
+    return spotify.linked === false ? "Not connected" : onOff(spotify.shown);
+}
 
 function gameButtonSpec() {
     const hidden = game.shown === false;
@@ -140,8 +162,78 @@ function pickerButtonSpec() {
     };
 }
 
+function panelGameButton() {
+    const hidden = game.shown === false;
+    return {
+        label: "Game activity",
+        icon: gamepadIcon(!hidden),
+        active: game.shown === true,
+        onPress() {
+            toggleGame().catch((err) => phoenix.log.error("toggleGame:", err));
+        },
+    };
+}
+
+function panelSpotifyButton() {
+    const unavailable = spotify.linked === false;
+    const hidden = unavailable || spotify.shown === false;
+    return {
+        label: "Spotify activity",
+        icon: spotifyIcon(!hidden),
+        active: !unavailable && spotify.shown === true,
+        onPress() {
+            toggleSpotify().catch((err) => phoenix.log.error("toggleSpotify:", err));
+        },
+    };
+}
+
+function panelPickerButton() {
+    const spotifyHidden = spotify.linked === false || spotify.shown === false;
+    const allHidden = game.shown === false && spotifyHidden;
+    const anyShown = game.shown === true || (spotify.linked !== false && spotify.shown === true);
+    return {
+        label: "Activity sharing",
+        icon: gamepadIcon(!allHidden),
+        active: anyShown,
+        onPress() {
+            openPicker().catch((err) => phoenix.log.error("picker:", err));
+        },
+    };
+}
+
+function panelSpec(mode) {
+    if (mode === "spotifyOnly") {
+        return {
+            title: "Spotify activity",
+            subtitle: `Sharing: ${spotifyStatusLabel()}`,
+            buttons: [panelSpotifyButton()],
+        };
+    }
+    const subtitle = `Game: ${onOff(game.shown)} · Spotify: ${spotifyStatusLabel()}`;
+    if (mode === "picker") {
+        return {
+            title: "Activity sharing",
+            subtitle,
+            buttons: [panelPickerButton()],
+        };
+    }
+    return {
+        title: "Activity sharing",
+        subtitle,
+        buttons: [panelGameButton(), panelSpotifyButton()],
+    };
+}
+
 function redraw() {
     if (!alive) return;
+    if (panel) {
+        try {
+            panel.update(panelSpec(activeMode));
+        } catch (err) {
+            phoenix.log.warn("panel update failed:", err);
+        }
+        return;
+    }
     const pairs = [
         [buttons.game, gameButtonSpec],
         [buttons.spotify, spotifyButtonSpec],
@@ -164,7 +256,14 @@ function addButton(spec, priority, onPress) {
     return phoenix.ui.addAccountButton(options);
 }
 
-function unmountButtons() {
+function unmountUI() {
+    if (panel) {
+        const handle = panel;
+        panel = null;
+        try {
+            handle();
+        } catch {}
+    }
     for (const key of Object.keys(buttons)) {
         const handle = buttons[key];
         buttons[key] = null;
@@ -175,17 +274,24 @@ function unmountButtons() {
     }
 }
 
-function mountButtons(mode) {
-    unmountButtons();
+function mountUI(placement, mode) {
+    unmountUI();
     if (!alive) return;
-    const m = mode || settings.mode;
-    if (m === "picker") {
+    activePlacement = placement || settings.placement || "userPanel";
+    activeMode = mode || settings.mode || "twoButtons";
+
+    if (activePlacement === "userPanel" && typeof phoenix.ui?.addUserPanel === "function") {
+        panel = phoenix.ui.addUserPanel(panelSpec(activeMode));
+        return;
+    }
+
+    if (activeMode === "picker") {
         buttons.picker = addButton(pickerButtonSpec(), 0, () => {
             openPicker().catch((err) => phoenix.log.error("picker:", err));
         });
         return;
     }
-    if (m !== "spotifyOnly") {
+    if (activeMode !== "spotifyOnly") {
         buttons.game = addButton(gameButtonSpec(), 1, () => {
             toggleGame().catch((err) => phoenix.log.error("toggleGame:", err));
         });
@@ -346,14 +452,15 @@ const gw = phoenix.gateway || {};
 for (const name of ["ready", "userSettingsProtoUpdate", "userConnectionsUpdate"]) {
     const sig = gw[name];
     if (!sig) continue;
-    phoenix.on(sig, () => {
+    const off = phoenix.on(sig, () => {
         if (!alive) return;
         if (name !== "userConnectionsUpdate") refreshGame().catch(() => {});
         if (name !== "userSettingsProtoUpdate") refreshSpotify().catch(() => {});
     });
+    if (typeof off === "function") cleanup.push(off);
 }
 
-mountButtons(settings.mode);
+mountUI(activePlacement, activeMode);
 
 // phoenix.discord.* rejects until the app has made a request of its own, so retry briefly.
 (async () => {
@@ -369,5 +476,10 @@ mountButtons(settings.mode);
 
 phoenix.onUnload(() => {
     alive = false;
-    unmountButtons();
+    unmountUI();
+    for (const off of cleanup) {
+        try {
+            off();
+        } catch {}
+    }
 });

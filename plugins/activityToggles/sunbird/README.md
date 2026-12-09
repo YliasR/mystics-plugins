@@ -6,7 +6,7 @@ Port of Vencord's `GameActivityToggle` for [Sunbird](https://github.com/sunbird-
 Open Discord Phoenix → **Settings → Sunbird** → install from file → pick `activity-toggles.js`.
 
 ## How it works
-Adds buttons to the account row at the foot of the channel list, left of Mute (`phoenix.ui.addAccountButton`). A hidden activity shows a slashed icon tinted red.
+By default, adds a compact stacked panel row above the account bar (`phoenix.ui.addUserPanel`) so it does not crowd your username. You can also switch **Placement** in settings to put icon buttons inside the account row next to Mute (`phoenix.ui.addAccountButton`), where a hidden activity shows a slashed icon tinted red. If `addUserPanel` is unavailable, the plugin automatically falls back to `addAccountButton`.
 
 | Toggle | Read | Write |
 |---|---|---|
@@ -20,7 +20,8 @@ Adds buttons to the account row at the foot of the channel list, left of Mute (`
 ## Settings
 | Setting | Default | Description |
 |---|---|---|
-| **Buttons** | Game + Spotify buttons | `Game + Spotify buttons`, `Spotify button only` (pair with Sunbird's bundled `game-activity-toggle`), or `One button with a picker` (opens a menu with `Game Activity: ON/OFF` and `Spotify Activity: ON/OFF`). |
+| **Placement** | Above account bar (stacked row) | `Above account bar (stacked row)` (`phoenix.ui.addUserPanel`) or `Inside account bar (next to Mute)` (`phoenix.ui.addAccountButton`). |
+| **Buttons** | Game + Spotify buttons | `Game + Spotify buttons`, `Spotify button only` (pair with Sunbird's bundled `game-activity-toggle`), or `One button with a picker` (opens a menu with `Game Activity: ON/OFF` and `Spotify Activity: ON/OFF`). Works in both placements. |
 | **Confirmation toasts** | On | Short toast after a successful toggle. Errors are always shown. |
 
 ## Permissions

@@ -2,7 +2,7 @@
 
 Install `status-presets.js` in Settings → Sunbird. Requires gateway, discord-read and discord-write.
 
-Use the account button or `/status` to select presets. Settings can hide the button or open the manager. The picker can save the current status, clear it, or delete presets.
+By default, adds a compact stacked panel row above the account bar (`phoenix.ui.addUserPanel`) showing your current custom status with **Choose preset** and **Clear status** buttons (falling back to `addAccountButton` if `addUserPanel` is unavailable). In settings, **Placement** can be changed to **Above account bar (stacked row)**, **Inside account bar (next to Mute)**, or **Hidden (use /status or settings)**, and **Manage presets** opens the picker directly. You can also use `/status` to manage presets. The picker can save the current status, clear it, or delete presets.
 
 - `/status save Work | Concentrating | 🦊 | 1h`
 - `/status use Work`
