@@ -1115,9 +1115,13 @@ const removeMessageAction = phoenix.ui.addMessageAction({
 const removeListenCommand = phoenix.commands.register({
     name: "listenalong",
     description: "Start or stop Spotify Listen Along (usage: /listenalong [userId | stop])",
+    options: [
+        { name: "target", description: "User ID to follow, or 'stop' (omit to list)", type: "text", required: false },
+    ],
     execute(args, ctx) {
         const me = effectiveCurrentUserId(ctx);
-        const arg = (args || "").trim();
+        const rawArg = ctx?.options?.target ?? args;
+        const arg = (typeof rawArg === "string" ? rawArg : "").trim();
         if (arg.toLowerCase() === "stop") {
             if (!session) {
                 phoenix.ui.toast("Not currently listening along");

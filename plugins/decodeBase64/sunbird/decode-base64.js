@@ -484,8 +484,12 @@ if (typeof phoenix.commands?.register === "function") {
         phoenix.commands.register({
             name: "b64encode",
             description: "Encode text to Base64 (usage: /b64encode <text>)",
+            options: [
+                { name: "text", description: "Text to encode to Base64", type: "text", required: true },
+            ],
             execute(args, ctx) {
-                const input = typeof args === "string" ? args.trim() : "";
+                const rawInput = ctx?.options?.text ?? args;
+                const input = typeof rawInput === "string" ? rawInput.trim() : "";
                 if (!input) {
                     replyLocal(ctx, "Usage: /b64encode <text>");
                     return;
@@ -510,8 +514,12 @@ if (typeof phoenix.commands?.register === "function") {
         phoenix.commands.register({
             name: "b64decode",
             description: "Decode a Base64 string locally (usage: /b64decode <base64>)",
+            options: [
+                { name: "base64", description: "Base64 string to decode", type: "text", required: true },
+            ],
             execute(args, ctx) {
-                const input = typeof args === "string" ? args.trim() : "";
+                const rawInput = ctx?.options?.base64 ?? args;
+                const input = typeof rawInput === "string" ? rawInput.trim() : "";
                 if (!input) {
                     replyLocal(ctx, "Usage: /b64decode <base64>");
                     return;

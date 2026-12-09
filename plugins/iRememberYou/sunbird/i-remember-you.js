@@ -1662,6 +1662,9 @@ if (typeof phoenix.commands?.register === "function") {
         phoenix.commands.register({
             name: "remember",
             description: "Browse, search, or export your IRememberYou contact archive",
+            options: [
+                { name: "query", description: "Search query or subcommand (friends, chatted, dms, servers, groups, json, md, stats, save)", type: "text", required: false },
+            ],
             execute(args, ctx) {
                 if (!alive) return;
                 if (ctx?.currentUserId) setCurrentUserId(ctx.currentUserId);

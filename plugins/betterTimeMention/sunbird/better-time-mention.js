@@ -787,8 +787,12 @@ if (typeof phoenix.commands?.register === "function") {
         phoenix.commands.register({
             name: "time",
             description: "Generate a Discord timestamp (usage: /time [preview] <expr>)",
+            options: [
+                { name: "expression", description: "Time expression (or 'preview <expr>')", type: "text", required: false },
+            ],
             execute(args, ctx) {
-                const raw = typeof args === "string" ? args.trim() : "";
+                const rawInput = ctx?.options?.expression ?? args;
+                const raw = typeof rawInput === "string" ? rawInput.trim() : "";
                 if (!raw) {
                     const p = effectivePrefix();
                     replyLocal(

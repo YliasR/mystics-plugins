@@ -290,8 +290,12 @@ if (typeof phoenix.commands?.register === "function") {
     const remove = phoenix.commands.register({
         name: "urban",
         description: "Look up a term on Urban Dictionary (usage: /urban <term>)",
+        options: [
+            { name: "term", description: "Term to look up on Urban Dictionary", type: "text", required: true },
+        ],
         async execute(args, ctx) {
-            const term = typeof args === "string" ? args.trim() : "";
+            const rawTerm = ctx?.options?.term ?? args;
+            const term = typeof rawTerm === "string" ? rawTerm.trim() : "";
             if (!term) {
                 replyLocal(ctx, "Usage: /urban <term>");
                 return;

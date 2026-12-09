@@ -343,8 +343,12 @@ if (typeof phoenix.commands?.register === "function") {
     const remove = phoenix.commands.register({
         name: "wiki",
         description: "Search Wikipedia for an article summary (usage: /wiki <query>)",
+        options: [
+            { name: "query", description: "Wikipedia search query or article title", type: "text", required: true },
+        ],
         async execute(args, ctx) {
-            const query = typeof args === "string" ? args.trim() : "";
+            const rawQuery = ctx?.options?.query ?? args;
+            const query = typeof rawQuery === "string" ? rawQuery.trim() : "";
             if (!query) {
                 replyLocal(ctx, "Usage: /wiki <query>");
                 return;

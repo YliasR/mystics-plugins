@@ -81,8 +81,9 @@ async function picker() {
 }
 async function safe(fn) { try { if (alive) await fn(); } catch (e) { if (alive) phoenix.ui.toast(e.message || String(e)); } }
 function mount(v) { if (button) button(); button = null; if (alive && v) button = phoenix.ui.addAccountButton({ label: "Status presets", icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4Z"/></svg>', onPress: () => safe(picker) }); }
-cleanup.push(phoenix.commands.register({ name: "status", description: "Manage custom status presets", execute: (args, ctx) => safe(async () => {
-    const raw = (Array.isArray(args) ? args.join(" ") : String(args || "")).trim(); const m = /^(\S+)\s*(.*)$/.exec(raw);
+cleanup.push(phoenix.commands.register({ name: "status", description: "Manage custom status presets", options: [{ name: "args", description: "save name | text | emoji | expiry, use name, delete name, clear, list", type: "text", required: false }], execute: (args, ctx) => safe(async () => {
+    const rawArg = ctx?.options?.args ?? args;
+    const raw = (Array.isArray(rawArg) ? rawArg.join(" ") : String(rawArg || "")).trim(); const m = /^(\S+)\s*(.*)$/.exec(raw);
     if (!m) return picker(); const op = m[1].toLowerCase(), rest = m[2];
     if (op === "save") { const [name, text, emoji, duration] = rest.split("|").map(s => s.trim()); save(name || "", text || "", emoji, duration || "NEVER"); }
     else if (op === "clear") await apply(null);
