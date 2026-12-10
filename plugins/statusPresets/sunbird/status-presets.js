@@ -17,11 +17,12 @@ const settings = phoenix.settings.define({
         title: "Placement",
         description: "Where to show the status preset controls",
         options: [
-            { value: "userPanel", label: "Above account bar (stacked row)" },
             { value: "accountRow", label: "Inside account bar (next to Mute)" },
+            { value: "userPanel", label: "Above account bar (stacked row)" },
+            { value: "composerBar", label: "In message composer bar (next to Emoji)" },
             { value: "hidden", label: "Hidden (use /status or settings)" },
         ],
-        default: "userPanel",
+        default: "accountRow",
         onChange: v => mount(v),
     },
     manager: { type: "button", title: "Manage presets", onPress: () => safe(picker) },
@@ -118,24 +119,54 @@ function panelSpec() {
         ],
     };
 }
+function buttonLabel() {
+    return hasCustomStatus(current) ? `Status presets — ${formatStatus(current)}` : "Status presets";
+}
 function redraw() {
-    if (!alive || !panel) return;
-    try { panel.update(panelSpec()); } catch (err) { phoenix.log?.warn?.("panel update failed:", err); }
+    if (!alive) return;
+    if (panel) {
+        if (typeof panel.update === "function") {
+            try { panel.update(panelSpec()); } catch (err) { phoenix.log?.warn?.("panel update failed:", err); }
+        }
+        return;
+    }
+    if (button && typeof button.update === "function") {
+        try { button.update({ label: buttonLabel() }); } catch (err) { phoenix.log?.warn?.("button update failed:", err); }
+    }
 }
 function unmount() {
     if (panel) { const h = panel; panel = null; try { h(); } catch {} }
     if (button) { const h = button; button = null; try { h(); } catch {} }
 }
+function tryAddButton(name) {
+    const fn = phoenix.ui?.[name];
+    if (typeof fn !== "function") return null;
+    try {
+        const h = fn({ label: buttonLabel(), icon: PRESET_ICON, onPress: () => safe(picker) });
+        return typeof h === "function" ? h : null;
+    } catch (err) {
+        phoenix.log?.warn?.(`${name} failed:`, err);
+        return null;
+    }
+}
 function mount(v) {
     unmount();
     if (!alive) return;
-    const placement = v || settings.placement || "userPanel";
+    const placement = v || settings.placement || "accountRow";
     if (placement === "hidden") return;
     if (placement === "userPanel" && typeof phoenix.ui?.addUserPanel === "function") {
-        panel = phoenix.ui.addUserPanel(panelSpec());
-        return;
+        try {
+            const h = phoenix.ui.addUserPanel(panelSpec());
+            if (typeof h === "function") { panel = h; return; }
+        } catch (err) {
+            phoenix.log?.warn?.("addUserPanel failed, falling back to account bar:", err);
+        }
     }
-    button = phoenix.ui.addAccountButton({ label: "Status presets", icon: PRESET_ICON, onPress: () => safe(picker) });
+    if (placement === "composerBar") {
+        button = tryAddButton("addComposerButton");
+        if (button) return;
+    }
+    button = tryAddButton("addAccountButton");
 }
 cleanup.push(phoenix.commands.register({ name: "status", description: "Manage custom status presets", options: [{ name: "args", description: "save name | text | emoji | expiry, use name, delete name, clear, list", type: "text", required: false }], execute: (args, ctx) => safe(async () => {
     const rawArg = ctx?.options?.args ?? args;

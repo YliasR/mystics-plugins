@@ -8,7 +8,7 @@ Complete accounting of the remaining enabled plugins from `%APPDATA%\Vencord\set
 
 | Vencord Plugin | Sunbird PR | Status / Notes |
 |---|---|---|
-| **PinDMs** | `sunbird-tools/sunbird#491` | Adds DM list sections + `dm-folders` plugin (covers your `slay` pinned DM category!). |
+| **PinDMs** | `sunbird-tools/sunbird#491` | Draft/conflicting PR adding `setDmListSections` + `dm-folders` (Linux x86-64 only for now, absent on Windows/macOS). Interim [pin-dms.js](../../plugins/pinDMs/sunbird/README.md) is implemented with Vencord category import/export, Home-rail drawer, `/pins`, `📌` markers, and automatic `setDmListSections` support once Windows support lands. |
 | **UserMessagesPronouns** | `#428` & `#513` | Shows pronouns next to names from cached profiles. |
 | **ShowHiddenChannels** | `#408` | Native hidden-channels support in Phoenix. |
 | **USRBG** | `#375` | Custom profile banners from USRBG. |

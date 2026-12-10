@@ -6,7 +6,11 @@ Port of Vencord's `GameActivityToggle` for [Sunbird](https://github.com/sunbird-
 Open Discord Phoenix → **Settings → Sunbird** → install from file → pick `activity-toggles.js`.
 
 ## How it works
-By default, adds a compact stacked panel row above the account bar (`phoenix.ui.addUserPanel`) so it does not crowd your username. You can also switch **Placement** in settings to put icon buttons inside the account row next to Mute (`phoenix.ui.addAccountButton`), where a hidden activity shows a slashed icon tinted red. If `addUserPanel` is unavailable, the plugin automatically falls back to `addAccountButton`.
+By default, adds icon buttons inside the account row next to Mute (`phoenix.ui.addAccountButton`), where a hidden activity shows a slashed icon tinted red. You can also switch **Placement** in settings to:
+- **Above account bar (stacked row)** (`phoenix.ui.addUserPanel`), which keeps the account bar uncrowded and automatically falls back to `addAccountButton` if `addUserPanel` is unavailable or throws.
+- **In message composer bar (next to Emoji)** (`phoenix.ui.addComposerButton`), which uses an independent chat-bar hook if a newer Discord Canary build breaks Sunbird's user-panel hook (`addUserPanel` and `addAccountButton` share the same user-panel render hook).
+
+You can also use the **Toggle activities now** button in plugin settings to open the picker directly even if bar hooks are unavailable.
 
 | Toggle | Read | Write |
 |---|---|---|
@@ -20,9 +24,10 @@ By default, adds a compact stacked panel row above the account bar (`phoenix.ui.
 ## Settings
 | Setting | Default | Description |
 |---|---|---|
-| **Placement** | Above account bar (stacked row) | `Above account bar (stacked row)` (`phoenix.ui.addUserPanel`) or `Inside account bar (next to Mute)` (`phoenix.ui.addAccountButton`). |
-| **Buttons** | Game + Spotify buttons | `Game + Spotify buttons`, `Spotify button only` (pair with Sunbird's bundled `game-activity-toggle`), or `One button with a picker` (opens a menu with `Game Activity: ON/OFF` and `Spotify Activity: ON/OFF`). Works in both placements. |
+| **Placement** | Inside account bar (next to Mute) | `Inside account bar (next to Mute)` (`phoenix.ui.addAccountButton`), `Above account bar (stacked row)` (`phoenix.ui.addUserPanel`, falls back to account bar on error), or `In message composer bar (next to Emoji)` (`phoenix.ui.addComposerButton`, independent of the user-panel hook on newer Canary builds). |
+| **Buttons** | Game + Spotify buttons | `Game + Spotify buttons`, `Spotify button only` (pair with Sunbird's bundled `game-activity-toggle`), or `One button with a picker` (opens a menu with `Game Activity: ON/OFF` and `Spotify Activity: ON/OFF`). Works in all placements. |
 | **Confirmation toasts** | On | Short toast after a successful toggle. Errors are always shown. |
+| **Toggle activities now** | — | Button that opens the activity picker directly from settings. |
 
 ## Permissions
 `gateway` (sync events), `discord-read` (connections, `get_settings`), `discord-write` (`set_setting`, connection `PATCH`).

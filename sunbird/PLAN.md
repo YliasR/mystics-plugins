@@ -35,6 +35,7 @@ Last audited: **2026-12-08** against:
 | **MessageLinkEmbeds** | [plugins/messageLinkEmbeds/sunbird/](../plugins/messageLinkEmbeds/sunbird/README.md) | `message-link-embeds.js` — `cache.sqlite` + rate-limited `/messages?around=` previews with text accessory & experimental synthetic embed mode, code/`<...>` skipping, and list filtering. |
 | **UrbanDictionary** | [plugins/urbanDictionary/sunbird/](../plugins/urbanDictionary/sunbird/README.md) | `urban-dictionary.js` — `/urban <term>` with `[bracket]` stripping and `local` / `sheet` / `send` output modes. |
 | **Wikisearch** | [plugins/wikisearch/sunbird/](../plugins/wikisearch/sunbird/README.md) | `wikisearch.js` — `/wiki <query>` with REST summary + 404 OpenSearch fallback, configurable language, and `local` / `sheet` / `send` output modes. |
+| **PinDMs (Interim)** | [plugins/pinDMs/sunbird/](../plugins/pinDMs/sunbird/README.md) | `pin-dms.js` — categorized pinned DMs/groups (`slay` etc.), Home-rail drawer, `📌` DM markers, `/pins` subcommands, Vencord JSON import/export, and auto-upgrade when PR `#491` (`setDmListSections`) lands on Windows. |
 
 ---
 
@@ -66,7 +67,7 @@ Cross-checked against your enabled Vencord plugins in `settings.json`:
 
 ### Watch Upstream Sunbird PRs (active as of 2026-12-08)
 Don't duplicate work unless these stall:
-- `PinDMs` → PR **#491** (`dm-folders` + DM list sections)
+- `PinDMs` → PR **#491** (`dm-folders` + DM list sections — still draft/conflicting & Linux x86-64 only; interim `plugins/pinDMs/sunbird/` built for Windows today)
 - `UserMessagesPronouns` → PR **#428** & PR **#513**
 - `ShowHiddenChannels` → PR **#408**
 - `USRBG` → PR **#375**

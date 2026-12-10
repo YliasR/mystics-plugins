@@ -59,10 +59,11 @@ const settings = phoenix.settings.define({
         title: "Placement",
         description: "Where to show the activity controls",
         options: [
-            { value: "userPanel", label: "Above account bar (stacked row)" },
             { value: "accountRow", label: "Inside account bar (next to Mute)" },
+            { value: "userPanel", label: "Above account bar (stacked row)" },
+            { value: "composerBar", label: "In message composer bar (next to Emoji)" },
         ],
-        default: "userPanel",
+        default: "accountRow",
         onChange(value) {
             mountUI(value, activeMode);
         },
@@ -87,10 +88,18 @@ const settings = phoenix.settings.define({
         description: "Show a short toast after a toggle succeeds",
         default: true,
     },
+    openPicker: {
+        type: "button",
+        title: "Toggle activities now",
+        description: "Open the activity sharing picker directly",
+        onPress() {
+            openPicker().catch((err) => phoenix.log?.error?.("picker:", err));
+        },
+    },
 });
 
 let alive = true;
-let activePlacement = settings.placement || "userPanel";
+let activePlacement = settings.placement || "accountRow";
 let activeMode = settings.mode || "twoButtons";
 
 /**
@@ -227,10 +236,12 @@ function panelSpec(mode) {
 function redraw() {
     if (!alive) return;
     if (panel) {
-        try {
-            panel.update(panelSpec(activeMode));
-        } catch (err) {
-            phoenix.log.warn("panel update failed:", err);
+        if (typeof panel.update === "function") {
+            try {
+                panel.update(panelSpec(activeMode));
+            } catch (err) {
+                phoenix.log?.warn?.("panel update failed:", err);
+            }
         }
         return;
     }
@@ -240,20 +251,53 @@ function redraw() {
         [buttons.picker, pickerButtonSpec],
     ];
     for (const [handle, spec] of pairs) {
-        if (!handle) continue;
+        if (!handle || typeof handle.update !== "function") continue;
         try {
             handle.update(spec());
         } catch (err) {
-            phoenix.log.warn("button update failed:", err);
+            phoenix.log?.warn?.("button update failed:", err);
         }
     }
 }
 
-function addButton(spec, priority, onPress) {
+function tryAddUserPanel(spec) {
+    if (typeof phoenix.ui?.addUserPanel !== "function") return null;
+    try {
+        const handle = phoenix.ui.addUserPanel(spec);
+        return typeof handle === "function" ? handle : null;
+    } catch (err) {
+        phoenix.log?.warn?.("addUserPanel failed, falling back to account bar:", err);
+        return null;
+    }
+}
+
+function addButton(surface, spec, priority, onPress) {
+    const useComposer = surface === "composerBar";
+    const primaryName = useComposer ? "addComposerButton" : "addAccountButton";
+    const primaryFn = phoenix.ui?.[primaryName];
+    const fallbackFn = useComposer ? phoenix.ui?.addAccountButton : null;
+
     const { tint, ...rest } = spec;
     const options = { ...rest, priority, onPress };
     if (tint != null) options.tint = tint;
-    return phoenix.ui.addAccountButton(options);
+
+    if (typeof primaryFn === "function") {
+        try {
+            const handle = primaryFn(options);
+            if (typeof handle === "function") return handle;
+        } catch (err) {
+            phoenix.log?.warn?.(`${primaryName} failed:`, err);
+        }
+    }
+    if (typeof fallbackFn === "function") {
+        try {
+            const handle = fallbackFn(options);
+            if (typeof handle === "function") return handle;
+        } catch (err) {
+            phoenix.log?.warn?.("addAccountButton fallback failed:", err);
+        }
+    }
+    return null;
 }
 
 function unmountUI() {
@@ -277,27 +321,29 @@ function unmountUI() {
 function mountUI(placement, mode) {
     unmountUI();
     if (!alive) return;
-    activePlacement = placement || settings.placement || "userPanel";
+    activePlacement = placement || settings.placement || "accountRow";
     activeMode = mode || settings.mode || "twoButtons";
 
-    if (activePlacement === "userPanel" && typeof phoenix.ui?.addUserPanel === "function") {
-        panel = phoenix.ui.addUserPanel(panelSpec(activeMode));
-        return;
+    if (activePlacement === "userPanel") {
+        panel = tryAddUserPanel(panelSpec(activeMode));
+        if (panel) return;
     }
 
+    const surface = activePlacement === "composerBar" ? "composerBar" : "accountRow";
+
     if (activeMode === "picker") {
-        buttons.picker = addButton(pickerButtonSpec(), 0, () => {
-            openPicker().catch((err) => phoenix.log.error("picker:", err));
+        buttons.picker = addButton(surface, pickerButtonSpec(), 0, () => {
+            openPicker().catch((err) => phoenix.log?.error?.("picker:", err));
         });
         return;
     }
     if (activeMode !== "spotifyOnly") {
-        buttons.game = addButton(gameButtonSpec(), 1, () => {
-            toggleGame().catch((err) => phoenix.log.error("toggleGame:", err));
+        buttons.game = addButton(surface, gameButtonSpec(), 1, () => {
+            toggleGame().catch((err) => phoenix.log?.error?.("toggleGame:", err));
         });
     }
-    buttons.spotify = addButton(spotifyButtonSpec(), 0, () => {
-        toggleSpotify().catch((err) => phoenix.log.error("toggleSpotify:", err));
+    buttons.spotify = addButton(surface, spotifyButtonSpec(), 0, () => {
+        toggleSpotify().catch((err) => phoenix.log?.error?.("toggleSpotify:", err));
     });
 }
 
